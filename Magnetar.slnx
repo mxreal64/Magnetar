@@ -1,0 +1,30 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Magnetar.Foundation/Magnetar.Foundation.csproj" />
+    <Project Path="src/Magnetar.ECS/Magnetar.ECS.csproj" />
+    <Project Path="src/Magnetar.Assets/Magnetar.Assets.csproj" />
+    <Project Path="src/Magnetar.Serialization/Magnetar.Serialization.csproj" />
+    <Project Path="src/Magnetar.Scripting/Magnetar.Scripting.csproj" />
+    <Project Path="src/Magnetar.Physics/Magnetar.Physics.csproj" />
+    <Project Path="src/Magnetar.Audio/Magnetar.Audio.csproj" />
+    <Project Path="src/Magnetar.Animation/Magnetar.Animation.csproj" />
+    <Project Path="src/Magnetar.Platform/Magnetar.Platform.csproj" />
+    <Project Path="src/Magnetar.Graphics.RHI/Magnetar.Graphics.RHI.csproj" />
+    <Project Path="src/Magnetar.RenderGraph/Magnetar.RenderGraph.csproj" />
+    <Project Path="src/Magnetar.Rendering/Magnetar.Rendering.csproj" />
+    <Project Path="src/Magnetar.UI/Magnetar.UI.csproj" />
+    <Project Path="src/Magnetar.Editor/Magnetar.Editor.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Magnetar.Cooker/Magnetar.Cooker.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/MagnetarSandbox/MagnetarSandbox.csproj" />
+    <Project Path="samples/Phase1Demo/Phase1Demo.csproj" />
+    <Project Path="samples/SandboxGame/SandboxGame.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Magnetar.Tests/Magnetar.Tests.csproj" />
+    <Project Path="tests/Magnetar.Benchmarks/Magnetar.Benchmarks.csproj" />
+  </Folder>
+</Solution>
