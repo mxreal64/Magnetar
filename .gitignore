@@ -1,0 +1,32 @@
+# Build outputs
+bin/
+obj/
+out/
+publish/
+BenchmarkDotNet.Artifacts/
+TestResults/
+
+# IDE / Editor files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln.docstates
+*.swp
+*.swo
+*~
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Magnetar runtime outputs
+*.pak
+*.meta.tmp
+scene.magnetar.json
+*.spv
+
+# Logs / crash dumps
+*.log
+*.dmp
