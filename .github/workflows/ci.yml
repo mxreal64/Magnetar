@@ -1,0 +1,59 @@
+name: Magnetar CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build & Test (Linux x64, Release)
+    runs-on: ubuntu-latest
+
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 11 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Install headless Vulkan (Lavapipe) & shader tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libvulkan1 \
+            mesa-vulkan-drivers \
+            vulkan-validationlayers \
+            spirv-tools \
+            glslang-tools \
+            libsdl3-0 || sudo apt-get install -y --no-install-recommends \
+            libvulkan1 \
+            mesa-vulkan-drivers \
+            vulkan-validationlayers \
+            spirv-tools \
+            glslang-tools
+
+      - name: Restore dependencies
+        run: dotnet restore Magnetar.slnx
+
+      - name: Build solution (Release, warnings as errors)
+        run: dotnet build Magnetar.slnx -c Release --no-restore
+
+      - name: Build SandboxGame (for collectible ALC hot-reload test)
+        run: dotnet build samples/SandboxGame/SandboxGame.csproj -c Release --no-restore
+
+      - name: Run tests (Release)
+        run: dotnet test Magnetar.slnx -c Release --no-build --verbosity normal
