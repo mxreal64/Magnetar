@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Magnetar.Cooker</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Magnetar.Foundation\Magnetar.Foundation.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Assets\Magnetar.Assets.csproj" />
+  </ItemGroup>
+</Project>
