@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Magnetar.Foundation</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Public engine types use concise domain-standard names, structs, and typed handle sentinels intentionally. -->
+    <NoWarn>$(NoWarn);CA1720;CA1051;CA1815;CA1034;CA1000</NoWarn>
+  </PropertyGroup>
+</Project>

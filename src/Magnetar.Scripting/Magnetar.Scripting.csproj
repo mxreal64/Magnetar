@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Magnetar.Scripting</RootNamespace>
+    <NoWarn>$(NoWarn);CA1720;CA1051;CA1815;CA1034;CA1000</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Magnetar.Foundation\Magnetar.Foundation.csproj" />
+    <ProjectReference Include="..\Magnetar.ECS\Magnetar.ECS.csproj" />
+    <ProjectReference Include="..\Magnetar.Assets\Magnetar.Assets.csproj" />
+    <ProjectReference Include="..\Magnetar.Serialization\Magnetar.Serialization.csproj" />
+  </ItemGroup>
+</Project>

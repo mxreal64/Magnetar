@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Magnetar.Serialization</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CA1720;CA1051;CA1815;CA1034;CA1000</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Magnetar.Foundation\Magnetar.Foundation.csproj" />
+    <ProjectReference Include="..\Magnetar.ECS\Magnetar.ECS.csproj" />
+  </ItemGroup>
+</Project>

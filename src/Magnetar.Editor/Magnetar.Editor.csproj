@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Magnetar.Editor</RootNamespace>
+    <NoWarn>$(NoWarn);CA1720;CA1051;CA1815;CA1034;CA1000;CA1711</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Magnetar.Foundation\Magnetar.Foundation.csproj" />
+    <ProjectReference Include="..\Magnetar.ECS\Magnetar.ECS.csproj" />
+    <ProjectReference Include="..\Magnetar.Scripting\Magnetar.Scripting.csproj" />
+    <ProjectReference Include="..\Magnetar.RenderGraph\Magnetar.RenderGraph.csproj" />
+    <ProjectReference Include="..\Magnetar.Rendering\Magnetar.Rendering.csproj" />
+    <ProjectReference Include="..\Magnetar.Physics\Magnetar.Physics.csproj" />
+    <ProjectReference Include="..\Magnetar.Audio\Magnetar.Audio.csproj" />
+    <ProjectReference Include="..\Magnetar.Animation\Magnetar.Animation.csproj" />
+    <ProjectReference Include="..\Magnetar.UI\Magnetar.UI.csproj" />
+  </ItemGroup>
+</Project>
