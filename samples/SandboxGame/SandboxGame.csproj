@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Magnetar.SandboxGame</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Magnetar.Foundation\Magnetar.Foundation.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.ECS\Magnetar.ECS.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Scripting\Magnetar.Scripting.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Serialization\Magnetar.Serialization.csproj" />
+  </ItemGroup>
+</Project>

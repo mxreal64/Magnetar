@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Magnetar.Sandbox</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CA1051;CA1815</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Magnetar.Foundation\Magnetar.Foundation.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.ECS\Magnetar.ECS.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Assets\Magnetar.Assets.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Serialization\Magnetar.Serialization.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Scripting\Magnetar.Scripting.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Audio\Magnetar.Audio.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Platform\Magnetar.Platform.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Graphics.RHI\Magnetar.Graphics.RHI.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.RenderGraph\Magnetar.RenderGraph.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Rendering\Magnetar.Rendering.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Physics\Magnetar.Physics.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.UI\Magnetar.UI.csproj" />
+  </ItemGroup>
+</Project>
