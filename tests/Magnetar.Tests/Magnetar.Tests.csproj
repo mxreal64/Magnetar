@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>Magnetar.Tests</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CA1707;CA1051;CA1517</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Magnetar.Foundation\Magnetar.Foundation.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.ECS\Magnetar.ECS.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Assets\Magnetar.Assets.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Serialization\Magnetar.Serialization.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Scripting\Magnetar.Scripting.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Physics\Magnetar.Physics.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Audio\Magnetar.Audio.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Animation\Magnetar.Animation.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Platform\Magnetar.Platform.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Graphics.RHI\Magnetar.Graphics.RHI.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.RenderGraph\Magnetar.RenderGraph.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Rendering\Magnetar.Rendering.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.UI\Magnetar.UI.csproj" />
+    <ProjectReference Include="..\..\src\Magnetar.Editor\Magnetar.Editor.csproj" />
+  </ItemGroup>
+</Project>
