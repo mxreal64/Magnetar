@@ -162,42 +162,46 @@ public sealed unsafe class RenderSnapshot : IDisposable
         return a.Depth.CompareTo(b.Depth);
     }
 
+    // Three-way partitioning: many sprites share a key, which makes a two-way sort quadratic.
     private static void QuickSort(Span<SpriteInstance2D> span, int left, int right)
     {
         while (left < right)
         {
-            int pivot = Partition(span, left, right);
-            if (pivot - left < right - pivot)
+            SpriteInstance2D pivot = span[left + ((right - left) >> 1)];
+            int lower = left;
+            int upper = right;
+            int i = left;
+            while (i <= upper)
             {
-                QuickSort(span, left, pivot - 1);
-                left = pivot + 1;
+                int cmp = CompareSprite(in span[i], in pivot);
+                if (cmp < 0)
+                {
+                    (span[lower], span[i]) = (span[i], span[lower]);
+                    lower++;
+                    i++;
+                }
+                else if (cmp > 0)
+                {
+                    (span[i], span[upper]) = (span[upper], span[i]);
+                    upper--;
+                }
+                else
+                {
+                    i++;
+                }
+            }
+
+            if (lower - left < right - upper)
+            {
+                QuickSort(span, left, lower - 1);
+                left = upper + 1;
             }
             else
             {
-                QuickSort(span, pivot + 1, right);
-                right = pivot - 1;
+                QuickSort(span, upper + 1, right);
+                right = lower - 1;
             }
         }
-    }
-
-    private static int Partition(Span<SpriteInstance2D> span, int left, int right)
-    {
-        int mid = left + ((right - left) >> 1);
-        SpriteInstance2D pivot = span[mid];
-        (span[mid], span[right]) = (span[right], span[mid]);
-
-        int store = left;
-        for (int i = left; i < right; i++)
-        {
-            if (CompareSprite(in span[i], in pivot) <= 0)
-            {
-                (span[i], span[store]) = (span[store], span[i]);
-                store++;
-            }
-        }
-
-        (span[store], span[right]) = (span[right], span[store]);
-        return store;
     }
 
     public void Dispose()

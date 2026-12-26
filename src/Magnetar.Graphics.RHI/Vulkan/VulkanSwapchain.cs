@@ -43,6 +43,16 @@ public sealed unsafe class VulkanSwapchain : IDisposable
         }
 
         _device.WaitIdle();
+
+        // A minimized window can report a zero-sized surface; keep the old swapchain until restored.
+        Vk.Check(
+            Vk.GetPhysicalDeviceSurfaceCapabilitiesKHR(_device.PhysicalDevice, _device.Surface, out var caps),
+            nameof(Vk.GetPhysicalDeviceSurfaceCapabilitiesKHR));
+        if (caps.currentExtent.width == 0 || caps.currentExtent.height == 0)
+        {
+            return;
+        }
+
         DestroyImageViews();
         ulong old = _swapchain;
         _swapchain = 0;

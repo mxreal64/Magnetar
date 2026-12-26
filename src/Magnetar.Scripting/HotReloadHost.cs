@@ -37,6 +37,9 @@ public sealed class HotReloadHost
     /// <summary>Loads or hot-reloads a gameplay assembly from raw bytes (zero disk locking).</summary>
     public void LoadOrReloadFromBytes(ReadOnlySpan<byte> assemblyBytes, string moduleTypeName)
     {
+        // Load the new module first, so a bad build leaves the old one running.
+        var (alc, module) = LoadModule(assemblyBytes, moduleTypeName);
+
         var snapshot = new BinaryWriterBuffer();
         bool hasSnapshot = false;
 
@@ -55,7 +58,7 @@ public sealed class HotReloadHost
             _currentAlc = null;
         }
 
-        LoadNewInternal(assemblyBytes, moduleTypeName, hasSnapshot ? snapshot.WrittenSpan : ReadOnlySpan<byte>.Empty, hasSnapshot);
+        Activate(alc, module, hasSnapshot ? snapshot.WrittenSpan : ReadOnlySpan<byte>.Empty, hasSnapshot);
         ReloadCount++;
     }
 
@@ -105,26 +108,40 @@ public sealed class HotReloadHost
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private void LoadNewInternal(
+    private (CollectiblePluginContext Alc, IGameModule Module) LoadModule(
         ReadOnlySpan<byte> assemblyBytes,
-        string moduleTypeName,
+        string moduleTypeName)
+    {
+        var alc = new CollectiblePluginContext($"Magnetar.GameModule.{ReloadCount + 1}");
+        try
+        {
+            using var stream = new MemoryStream(assemblyBytes.ToArray());
+            Assembly asm = alc.LoadFromStream(stream);
+
+            Type? type = asm.GetType(moduleTypeName, throwOnError: true);
+            if (type is null || !typeof(IGameModule).IsAssignableFrom(type))
+            {
+                throw new InvalidOperationException($"Type '{moduleTypeName}' does not implement IGameModule.");
+            }
+
+            var module = (IGameModule)(Activator.CreateInstance(type)
+                ?? throw new InvalidOperationException($"Failed to instantiate '{moduleTypeName}'."));
+            return (alc, module);
+        }
+        catch
+        {
+            alc.Unload();
+            throw;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void Activate(
+        CollectiblePluginContext alc,
+        IGameModule module,
         ReadOnlySpan<byte> snapshotBytes,
         bool restoreState)
     {
-        var alc = new CollectiblePluginContext($"Magnetar.GameModule.{ReloadCount + 1}");
-        using var stream = new MemoryStream(assemblyBytes.ToArray());
-        Assembly asm = alc.LoadFromStream(stream);
-
-        Type? type = asm.GetType(moduleTypeName, throwOnError: true);
-        if (type is null || !typeof(IGameModule).IsAssignableFrom(type))
-        {
-            alc.Unload();
-            throw new InvalidOperationException($"Type '{moduleTypeName}' does not implement IGameModule.");
-        }
-
-        var module = (IGameModule)(Activator.CreateInstance(type)
-            ?? throw new InvalidOperationException($"Failed to instantiate '{moduleTypeName}'."));
-
         _currentAlc = alc;
         _currentModule = module;
         _currentModule.OnLoad(_context);

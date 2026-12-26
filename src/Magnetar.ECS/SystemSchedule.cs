@@ -76,31 +76,23 @@ public sealed class SystemSchedule
         var waves = new List<List<SystemDescriptor>>();
         foreach (SystemDescriptor sys in _systems)
         {
-            bool placed = false;
-            foreach (List<SystemDescriptor> wave in waves)
+            // Go after the last wave holding a conflicting system, so registration order is kept.
+            int target = 0;
+            for (int w = waves.Count - 1; w >= 0; w--)
             {
-                bool conflicts = false;
-                foreach (SystemDescriptor existing in wave)
+                if (waves[w].Exists(sys.ConflictsWith))
                 {
-                    if (sys.ConflictsWith(existing))
-                    {
-                        conflicts = true;
-                        break;
-                    }
-                }
-
-                if (!conflicts)
-                {
-                    wave.Add(sys);
-                    placed = true;
+                    target = w + 1;
                     break;
                 }
             }
 
-            if (!placed)
+            if (target == waves.Count)
             {
-                waves.Add([sys]);
+                waves.Add([]);
             }
+
+            waves[target].Add(sys);
         }
 
         _compiledWaves = waves;

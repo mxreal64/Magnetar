@@ -43,16 +43,19 @@ public sealed class HiZPyramid
             {
                 for (int x = 0; x < curW; x++)
                 {
-                    int sx = Math.Min(x * 2, prevW - 1);
-                    int sy = Math.Min(y * 2, prevH - 1);
-                    int sx1 = Math.Min(sx + 1, prevW - 1);
-                    int sy1 = Math.Min(sy + 1, prevH - 1);
+                    // The last row/column also absorbs the leftover texel of an odd-sized level.
+                    int ex = x == curW - 1 ? prevW - 1 : x * 2 + 1;
+                    int ey = y == curH - 1 ? prevH - 1 : y * 2 + 1;
+                    float max = float.MinValue;
+                    for (int sy = y * 2; sy <= ey; sy++)
+                    {
+                        for (int sx = x * 2; sx <= ex; sx++)
+                        {
+                            max = MathF.Max(max, src[sy * prevW + sx]);
+                        }
+                    }
 
-                    float d0 = src[sy * prevW + sx];
-                    float d1 = src[sy * prevW + sx1];
-                    float d2 = src[sy1 * prevW + sx];
-                    float d3 = src[sy1 * prevW + sx1];
-                    dst[y * curW + x] = MathF.Max(MathF.Max(d0, d1), MathF.Max(d2, d3));
+                    dst[y * curW + x] = max;
                 }
             }
 
@@ -78,8 +81,21 @@ public sealed class HiZPyramid
         int mw = Math.Max(1, BaseWidth >> mip);
         int mh = Math.Max(1, BaseHeight >> mip);
 
-        Vector2 center = (uvMin + uvMax) * 0.5f;
-        float occluderDepth = SampleMaxDepth(mip, (int)(center.X * mw), (int)(center.Y * mh));
+        // Test every texel the rectangle touches, not only the one under its centre.
+        int x0 = Math.Clamp((int)MathF.Floor(uvMin.X * BaseWidth), 0, BaseWidth - 1);
+        int y0 = Math.Clamp((int)MathF.Floor(uvMin.Y * BaseHeight), 0, BaseHeight - 1);
+        int x1 = Math.Clamp((int)MathF.Ceiling(uvMax.X * BaseWidth) - 1, x0, BaseWidth - 1);
+        int y1 = Math.Clamp((int)MathF.Ceiling(uvMax.Y * BaseHeight) - 1, y0, BaseHeight - 1);
+
+        float occluderDepth = float.MinValue;
+        for (int y = Math.Min(y0 >> mip, mh - 1); y <= Math.Min(y1 >> mip, mh - 1); y++)
+        {
+            for (int x = Math.Min(x0 >> mip, mw - 1); x <= Math.Min(x1 >> mip, mw - 1); x++)
+            {
+                occluderDepth = MathF.Max(occluderDepth, SampleMaxDepth(mip, x, y));
+            }
+        }
+
         return nearestDepth > occluderDepth;
     }
 }

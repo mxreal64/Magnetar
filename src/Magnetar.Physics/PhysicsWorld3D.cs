@@ -134,6 +134,9 @@ public sealed class PhysicsWorld3D : IDisposable
             _accumulator -= _fixedDt;
             steps++;
         }
+
+        // Drop backlog after a stall instead of running in slow catch-up indefinitely.
+        _accumulator = MathF.Min(_accumulator, _fixedDt);
         return steps;
     }
 

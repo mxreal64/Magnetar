@@ -34,7 +34,7 @@ public static class ObjMeshLoader
                 continue;
             }
 
-            string[] parts = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            string[] parts = trimmed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             switch (parts[0])
             {
                 case "v" when parts.Length >= 4:

@@ -136,6 +136,8 @@ public sealed unsafe class World : IDisposable
             throw new InvalidOperationException($"Entity {entity} is not alive.");
         }
 
+        // Copy first: `value` may point into chunk memory that a structural move overwrites.
+        T copy = value;
         int compId = ComponentRegistry.IdOf<T>();
         ref EntityRecord rec = ref _records[entity.Index];
 
@@ -147,14 +149,14 @@ public sealed unsafe class World : IDisposable
             rec.ChunkIndex = chunkIdx;
             rec.Row = row;
             int col = target.GetColumnIndex(compId);
-            WriteComponent(target.Chunks[chunkIdx], col, row, in value);
+            WriteComponent(target.Chunks[chunkIdx], col, row, in copy);
             return;
         }
 
         int existingCol = rec.Archetype.GetColumnIndex(compId);
         if (existingCol >= 0)
         {
-            WriteComponent(rec.Archetype.Chunks[rec.ChunkIndex], existingCol, rec.Row, in value);
+            WriteComponent(rec.Archetype.Chunks[rec.ChunkIndex], existingCol, rec.Row, in copy);
             return;
         }
 
@@ -162,7 +164,7 @@ public sealed unsafe class World : IDisposable
         Archetype newArch = GetOrCreateArchetype(rec.Archetype.Signature.With(compId));
         MoveEntity(entity, ref rec, newArch);
         int newCol = newArch.GetColumnIndex(compId);
-        WriteComponent(newArch.Chunks[rec.ChunkIndex], newCol, rec.Row, in value);
+        WriteComponent(newArch.Chunks[rec.ChunkIndex], newCol, rec.Row, in copy);
     }
 
     public ref T GetRef<T>(Entity entity) where T : unmanaged

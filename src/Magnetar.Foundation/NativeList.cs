@@ -49,16 +49,23 @@ public sealed unsafe class NativeList<T> : IDisposable where T : unmanaged
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Add(in T item)
     {
+        // Copy first: `item` may refer into this list, which Grow frees.
+        T copy = item;
         if (_count >= _capacity)
         {
             Grow(_capacity * 2);
         }
 
-        _data[_count++] = item;
+        _data[_count++] = copy;
     }
 
     public void AddRange(ReadOnlySpan<T> items)
     {
+        if (items.Overlaps(AsReadOnlySpan()))
+        {
+            items = items.ToArray();
+        }
+
         int required = _count + items.Length;
         if (required > _capacity)
         {

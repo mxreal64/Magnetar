@@ -28,6 +28,7 @@ public sealed unsafe class EntityCommandBuffer : IDisposable
     private delegate void ApplyComponentFn(World world, Entity entity, void* payload);
     private delegate void RemoveComponentFn(World world, Entity entity);
 
+    private readonly Lock _gate = new();
     private readonly NativeArena _arena;
     private readonly NativeList<int> _offsets;
     private readonly Dictionary<int, ApplyComponentFn> _applyHandlers = [];
@@ -43,52 +44,61 @@ public sealed unsafe class EntityCommandBuffer : IDisposable
 
     public void DestroyEntity(Entity entity)
     {
-        CommandHeader* hdr = (CommandHeader*)_arena.AllocRaw((nuint)sizeof(CommandHeader), 8);
-        int offset = (int)((byte*)hdr - _arena.BasePointer);
-        hdr->Kind = CommandKind.DestroyEntity;
-        hdr->Entity = entity;
-        hdr->ComponentId = -1;
-        hdr->PayloadBytes = 0;
-        _offsets.Add(offset);
+        lock (_gate)
+        {
+            CommandHeader* hdr = (CommandHeader*)_arena.AllocRaw((nuint)sizeof(CommandHeader), 8);
+            int offset = (int)((byte*)hdr - _arena.BasePointer);
+            hdr->Kind = CommandKind.DestroyEntity;
+            hdr->Entity = entity;
+            hdr->ComponentId = -1;
+            hdr->PayloadBytes = 0;
+            _offsets.Add(offset);
+        }
     }
 
     public void SetComponent<T>(Entity entity, in T value) where T : unmanaged
     {
-        int compId = ComponentRegistry.IdOf<T>();
-        if (!_applyHandlers.ContainsKey(compId))
+        lock (_gate)
         {
-            _applyHandlers[compId] = static (w, e, p) => w.Set(e, in Unsafe.AsRef<T>(p));
-        }
+            int compId = ComponentRegistry.IdOf<T>();
+            if (!_applyHandlers.ContainsKey(compId))
+            {
+                _applyHandlers[compId] = static (w, e, p) => w.Set(e, in Unsafe.AsRef<T>(p));
+            }
 
-        int payloadSize = Unsafe.SizeOf<T>();
-        CommandHeader* hdr = (CommandHeader*)_arena.AllocRaw((nuint)(sizeof(CommandHeader) + payloadSize), 8);
-        int offset = (int)((byte*)hdr - _arena.BasePointer);
-        hdr->Kind = CommandKind.SetComponent;
-        hdr->Entity = entity;
-        hdr->ComponentId = compId;
-        hdr->PayloadBytes = payloadSize;
-        if (payloadSize > 0)
-        {
-            Unsafe.AsRef<T>((byte*)hdr + sizeof(CommandHeader)) = value;
+            int payloadSize = Unsafe.SizeOf<T>();
+            CommandHeader* hdr = (CommandHeader*)_arena.AllocRaw((nuint)(sizeof(CommandHeader) + payloadSize), 8);
+            int offset = (int)((byte*)hdr - _arena.BasePointer);
+            hdr->Kind = CommandKind.SetComponent;
+            hdr->Entity = entity;
+            hdr->ComponentId = compId;
+            hdr->PayloadBytes = payloadSize;
+            if (payloadSize > 0)
+            {
+                Unsafe.AsRef<T>((byte*)hdr + sizeof(CommandHeader)) = value;
+            }
+            _offsets.Add(offset);
         }
-        _offsets.Add(offset);
     }
 
     public void RemoveComponent<T>(Entity entity) where T : unmanaged
     {
-        int compId = ComponentRegistry.IdOf<T>();
-        if (!_removeHandlers.ContainsKey(compId))
+        lock (_gate)
         {
-            _removeHandlers[compId] = static (w, e) => w.Remove<T>(e);
-        }
+            int compId = ComponentRegistry.IdOf<T>();
+            if (!_removeHandlers.ContainsKey(compId))
+            {
+                _removeHandlers[compId] = static (w, e) => w.Remove<T>(e);
+            }
 
-        CommandHeader* hdr = (CommandHeader*)_arena.AllocRaw((nuint)sizeof(CommandHeader), 8);
-        int offset = (int)((byte*)hdr - _arena.BasePointer);
-        hdr->Kind = CommandKind.RemoveComponent;
-        hdr->Entity = entity;
-        hdr->ComponentId = compId;
-        hdr->PayloadBytes = 0;
-        _offsets.Add(offset);
+            CommandHeader* hdr = (CommandHeader*)_arena.AllocRaw((nuint)sizeof(CommandHeader), 8);
+            int offset = (int)((byte*)hdr - _arena.BasePointer);
+            hdr->Kind = CommandKind.RemoveComponent;
+            hdr->Entity = entity;
+            hdr->ComponentId = compId;
+            hdr->PayloadBytes = 0;
+            _offsets.Add(offset);
+        }
     }
 
     /// <summary>Executes all recorded commands in strict FIFO order and resets the buffer.</summary>
@@ -103,24 +113,30 @@ public sealed unsafe class EntityCommandBuffer : IDisposable
         byte* arenaBase = _arena.BasePointer;
         ReadOnlySpan<int> offsets = _offsets.AsReadOnlySpan();
 
-        for (int i = 0; i < offsets.Length; i++)
+        try
         {
-            CommandHeader* hdr = (CommandHeader*)(arenaBase + offsets[i]);
-            switch (hdr->Kind)
+            for (int i = 0; i < offsets.Length; i++)
             {
-                case CommandKind.DestroyEntity:
-                    world.DestroyEntity(hdr->Entity);
-                    break;
-                case CommandKind.SetComponent:
-                    _applyHandlers[hdr->ComponentId](world, hdr->Entity, (byte*)hdr + sizeof(CommandHeader));
-                    break;
-                case CommandKind.RemoveComponent:
-                    _removeHandlers[hdr->ComponentId](world, hdr->Entity);
-                    break;
+                CommandHeader* hdr = (CommandHeader*)(arenaBase + offsets[i]);
+                switch (hdr->Kind)
+                {
+                    case CommandKind.DestroyEntity:
+                        world.DestroyEntity(hdr->Entity);
+                        break;
+                    case CommandKind.SetComponent:
+                        _applyHandlers[hdr->ComponentId](world, hdr->Entity, (byte*)hdr + sizeof(CommandHeader));
+                        break;
+                    case CommandKind.RemoveComponent:
+                        _removeHandlers[hdr->ComponentId](world, hdr->Entity);
+                        break;
+                }
             }
         }
-
-        Clear();
+        finally
+        {
+            // Never replay half-applied commands after a failure.
+            Clear();
+        }
     }
 
     public void Clear()

@@ -62,6 +62,7 @@ public sealed class RenderGraph
         public required bool IsAsyncCompute { get; init; }
         public List<TextureAccess> Accesses { get; } = [];
         public HashSet<int> Dependencies { get; } = [];
+        public HashSet<int> OrderAfter { get; } = []; // ordering only; never keeps a pass alive
         public bool HasSideEffect { get; set; }
         public Action? ExecuteCallback { get; set; }
     }
@@ -106,6 +107,7 @@ public sealed class RenderGraph
         foreach (PassNode pass in _passes)
         {
             pass.Dependencies.Clear();
+            pass.OrderAfter.Clear();
             foreach (TextureAccess access in pass.Accesses)
             {
                 if (!access.IsWrite)
@@ -151,6 +153,13 @@ public sealed class RenderGraph
                     if (list[w] < pass.Index)
                     {
                         producer = list[w];
+
+                        // The next write must not overtake this read.
+                        if (w + 1 < list.Count && list[w + 1] != pass.Index)
+                        {
+                            _passes[list[w + 1]].OrderAfter.Add(pass.Index);
+                        }
+
                         break;
                     }
                 }
@@ -194,7 +203,7 @@ public sealed class RenderGraph
 
         // 3. Topological sort over alive passes (preserving declaration order when independent).
         var ordered = new List<PassNode>();
-        bool[] visited = new bool[_passes.Count];
+        byte[] visited = new byte[_passes.Count];
         for (int i = 0; i < _passes.Count; i++)
         {
             if (alive[i])
@@ -315,15 +324,20 @@ public sealed class RenderGraph
         };
     }
 
-    private void Visit(int idx, bool[] alive, bool[] visited, List<PassNode> ordered)
+    private void Visit(int idx, bool[] alive, byte[] visited, List<PassNode> ordered)
     {
-        if (visited[idx])
+        if (visited[idx] == 2)
         {
             return;
         }
 
-        visited[idx] = true;
-        foreach (int dep in _passes[idx].Dependencies)
+        if (visited[idx] == 1)
+        {
+            throw new InvalidOperationException($"Render graph has a dependency cycle at pass '{_passes[idx].Name}'.");
+        }
+
+        visited[idx] = 1;
+        foreach (int dep in _passes[idx].Dependencies.Concat(_passes[idx].OrderAfter))
         {
             if (alive[dep])
             {
@@ -331,6 +345,7 @@ public sealed class RenderGraph
             }
         }
 
+        visited[idx] = 2;
         ordered.Add(_passes[idx]);
     }
 }

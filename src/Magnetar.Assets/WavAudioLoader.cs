@@ -31,6 +31,10 @@ public static class WavAudioLoader
             string chunkId = Encoding.ASCII.GetString(bytes.Slice(offset, 4));
             int chunkSize = BinaryPrimitives.ReadInt32LittleEndian(bytes[(offset + 4)..]);
             offset += 8;
+            if (chunkSize < 0 || chunkSize > bytes.Length - offset && chunkId != "data")
+            {
+                throw new InvalidDataException("WAV chunk size is out of range.");
+            }
 
             if (chunkId == "fmt " && chunkSize >= 16)
             {

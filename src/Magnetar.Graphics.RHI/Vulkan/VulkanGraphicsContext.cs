@@ -354,7 +354,7 @@ public sealed unsafe class VulkanGraphicsContext : IDisposable
             _swapchain.GetImage(_currentImageIndex),
             Vk.VK_IMAGE_LAYOUT_UNDEFINED,
             Vk.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-            Vk.VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,
+            Vk.VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, // chains with the acquire semaphore wait
             Vk.VK_ACCESS_2_NONE,
             Vk.VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
             Vk.VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);

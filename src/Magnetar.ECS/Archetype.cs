@@ -158,7 +158,12 @@ public sealed class Archetype : IDisposable
         // Conservative capacity accounting for worst-case 16-byte inter-column padding.
         int paddingBudget = (_types.Length + 1) * 16;
         int usable = ArchetypeChunk.ChunkSizeBytes - paddingBudget;
-        ChunkCapacity = Math.Max(1, usable / Math.Max(8, bytesPerEntity));
+        if (bytesPerEntity > usable)
+        {
+            throw new InvalidOperationException($"Components need {bytesPerEntity} bytes per entity; a chunk holds {usable}.");
+        }
+
+        ChunkCapacity = usable / bytesPerEntity;
     }
 
     public int GetColumnIndex(int componentId) =>

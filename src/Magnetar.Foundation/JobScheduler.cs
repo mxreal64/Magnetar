@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 
 namespace Magnetar.Foundation;
 
@@ -39,8 +40,9 @@ public sealed unsafe class JobScheduler : IDisposable
 
     private readonly JobEntry[] _queue = new JobEntry[QueueCapacity];
     private readonly CounterSlot[] _counters = new CounterSlot[CounterPoolSize];
+    private readonly Exception?[] _errors = new Exception?[CounterPoolSize];
     private int _queueSpinLock;
-    private readonly AutoResetEvent _workAvailable = new(false);
+    private readonly Semaphore _workAvailable = new(0, int.MaxValue);
     private readonly Thread[] _workers;
 
     private int _head;
@@ -96,7 +98,7 @@ public sealed unsafe class JobScheduler : IDisposable
             CounterIndex = handle.CounterIndex,
             CounterGeneration = handle.Generation
         });
-        _workAvailable.Set();
+        _workAvailable.Release();
         return handle;
     }
 
@@ -144,8 +146,8 @@ public sealed unsafe class JobScheduler : IDisposable
             ReleaseQueueLock();
         }
 
-        // Wake workers.
-        _workAvailable.Set();
+        // Wake no more workers than there are batches.
+        _workAvailable.Release(Math.Min(jobCount, WorkerCount));
         return handle;
     }
 
@@ -169,6 +171,7 @@ public sealed unsafe class JobScheduler : IDisposable
     }
 
     /// <summary>Waits until <paramref name="handle"/> finishes, executing queued work inline meanwhile.</summary>
+    /// <remarks>Rethrows the first exception thrown by the batch. Completing a stale handle does nothing.</remarks>
     public void Complete(JobHandle handle)
     {
         if (!handle.IsValid)
@@ -179,7 +182,8 @@ public sealed unsafe class JobScheduler : IDisposable
         ref CounterSlot counter = ref _counters[handle.CounterIndex];
         int spin = 0;
 
-        while (Volatile.Read(ref counter.Remaining) > 0)
+        while (Volatile.Read(ref counter.Generation) == handle.Generation &&
+               Volatile.Read(ref counter.Remaining) > 0)
         {
             if (TryDequeue(out JobEntry entry))
             {
@@ -197,17 +201,38 @@ public sealed unsafe class JobScheduler : IDisposable
             }
         }
 
-        // Release counter back to pool now that caller observed zero.
-        Volatile.Write(ref counter.Generation, counter.Generation + 1);
+        // Only one caller may release a given generation back to the pool.
+        if (Interlocked.CompareExchange(ref counter.Generation, handle.Generation + 1, handle.Generation) != handle.Generation)
+        {
+            return;
+        }
+
+        Exception? error = Interlocked.Exchange(ref _errors[handle.CounterIndex], null);
         Volatile.Write(ref counter.InUse, 0);
+        if (error is not null)
+        {
+            ExceptionDispatchInfo.Throw(error);
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void ExecuteEntry(in JobEntry entry)
     {
-        entry.Function(entry.Start, entry.End, entry.Context);
-        ref CounterSlot counter = ref _counters[entry.CounterIndex];
-        Interlocked.Decrement(ref counter.Remaining);
+        try
+        {
+            entry.Function(entry.Start, entry.End, entry.Context);
+        }
+#pragma warning disable CA1031 // A job failure must not kill a worker; Complete rethrows it.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            Logger.Error("Jobs", $"Job failed: {ex}");
+            Interlocked.CompareExchange(ref _errors[entry.CounterIndex], ex, null);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _counters[entry.CounterIndex].Remaining);
+        }
     }
 
     private void WorkerLoop()
@@ -219,15 +244,10 @@ public sealed unsafe class JobScheduler : IDisposable
             {
                 ExecuteEntry(in entry);
                 spinner.Reset();
-                // Nudge another worker if there is still backlog.
-                if (Volatile.Read(ref _count) > 0)
-                {
-                    _workAvailable.Set();
-                }
             }
             else if (spinner.NextSpinWillYield)
             {
-                _workAvailable.WaitOne(1);
+                _workAvailable.WaitOne();
                 spinner.Reset();
             }
             else
@@ -336,10 +356,7 @@ public sealed unsafe class JobScheduler : IDisposable
         _disposed = true;
         _shutdown = true;
 
-        for (int i = 0; i < _workers.Length; i++)
-        {
-            _workAvailable.Set();
-        }
+        _workAvailable.Release(_workers.Length);
 
         foreach (Thread worker in _workers)
         {

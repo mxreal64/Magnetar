@@ -17,7 +17,15 @@ public sealed class VirtualFileSystem
     private sealed class DirectoryMount(string rootPath, int priority) : IVfsMount
     {
         public int Priority => priority;
-        private string Resolve(string vpath) => Path.Combine(rootPath, vpath.Replace('/', Path.DirectorySeparatorChar));
+        private string Resolve(string vpath)
+        {
+            string full = Path.GetFullPath(Path.Combine(rootPath, vpath.Replace('/', Path.DirectorySeparatorChar)));
+            string prefix = Path.EndsInDirectorySeparator(rootPath) ? rootPath : rootPath + Path.DirectorySeparatorChar;
+            return full.StartsWith(prefix, StringComparison.Ordinal)
+                ? full
+                : throw new UnauthorizedAccessException($"Asset path '{vpath}' escapes the mounted directory.");
+        }
+
         public bool Exists(string virtualPath) => File.Exists(Resolve(virtualPath));
         public byte[] ReadAllBytes(string virtualPath) => File.ReadAllBytes(Resolve(virtualPath));
     }

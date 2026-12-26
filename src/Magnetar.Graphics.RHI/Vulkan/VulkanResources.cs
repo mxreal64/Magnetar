@@ -89,6 +89,7 @@ public sealed unsafe class VulkanBuffer : IDisposable
         }
 
         ulong byteCount = (ulong)data.Length * (ulong)sizeof(T);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(byteCount, SizeBytes, nameof(data));
         Vk.Check(Vk.MapMemory(_device.Device, Memory, 0, byteCount, 0, out void* mapped), nameof(Vk.MapMemory));
         try
         {
@@ -206,6 +207,11 @@ public sealed unsafe class VulkanTexture : IDisposable
 
     public static VulkanTexture CreateRgba8(VulkanDevice device, uint width, uint height, ReadOnlySpan<byte> rgbaPixels, bool srgb = true)
     {
+        if ((ulong)rgbaPixels.Length != (ulong)width * height * 4)
+        {
+            throw new ArgumentException("RGBA data length must be width * height * 4.", nameof(rgbaPixels));
+        }
+
         var tex = new VulkanTexture(
             device,
             width,
