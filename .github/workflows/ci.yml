@@ -11,26 +11,43 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
 jobs:
   build-and-test:
-    name: Build & Test (Linux x64, Release)
-    runs-on: ubuntu-latest
-
-    env:
-      DOTNET_CLI_TELEMETRY_OPTOUT: 1
-      DOTNET_NOLOGO: 1
-      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+    name: Build & Test (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x64
+            os: ubuntu-latest
+            test_filter: ""
+          - name: Windows x64
+            os: windows-latest
+            test_filter: "FullyQualifiedName!~VulkanDevice_HeadlessInit&FullyQualifiedName!~ShaderCompiler_CompilesAndValidatesGlsl"
+          - name: macOS arm64
+            os: macos-latest
+            test_filter: "FullyQualifiedName!~VulkanDevice_HeadlessInit&FullyQualifiedName!~ShaderCompiler_CompilesAndValidatesGlsl"
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # Fetching the branch tip cleanly avoids stale-SHA failures after rapid UI commits / force-pushes.
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.ref }}
+          fetch-depth: 1
 
       - name: Setup .NET 11 SDK
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '11.0.x'
 
-      - name: Install headless Vulkan (Lavapipe) & shader tools
+      - name: Install headless Vulkan (Lavapipe) & shader tools (Linux)
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -55,5 +72,12 @@ jobs:
       - name: Build SandboxGame (for collectible ALC hot-reload test)
         run: dotnet build samples/SandboxGame/SandboxGame.csproj -c Release --no-restore
 
-      - name: Run tests (Release)
+      - name: Run tests (Linux — full suite including headless Vulkan)
+        if: runner.os == 'Linux'
+        env:
+          VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
         run: dotnet test Magnetar.slnx -c Release --no-build --verbosity normal
+
+      - name: Run tests (Windows / macOS — core suite)
+        if: runner.os != 'Linux'
+        run: dotnet test Magnetar.slnx -c Release --no-build --verbosity normal --filter "${{ matrix.test_filter }}"
