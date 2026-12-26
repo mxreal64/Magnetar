@@ -1,0 +1,24 @@
+* text=auto eol=lf
+
+*.cs text diff=csharp
+*.csproj text
+*.slnx text
+*.props text
+*.md text
+*.yml text
+*.yaml text
+*.json text
+*.slang text
+*.glsl text
+
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+
+*.png binary
+*.jpg binary
+*.ktx2 binary
+*.wav binary
+*.ogg binary
+*.pak binary
+*.spv binary
